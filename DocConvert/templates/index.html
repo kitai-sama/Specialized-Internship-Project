@@ -7,40 +7,173 @@
     <meta name="description" content="DocConvert - giao diện chuyển đổi tài liệu PDF, Word và hình ảnh.">
     <meta name="theme-color" content="#5CE65C">
     <title>Trang web chuyển đổi định dạng trực tuyến không cần đăng nhập DocConvert!!!</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style_header.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/header.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/footer.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/mobile.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
     <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+    <script src="https://kit.fontawesome.com/69ca47d384.js" crossorigin="anonymous"></script>
 </head>
 
 <body>
-    <!----------------------------------------------------------------------------->
-    <!------------------------------  HEADER  ------------------------------------->
-    <!----------------------------------------------------------------------------->
+    <!-- HEADER -->
     <header class="header">
-        <div class="header-container">
-            <a href="/" class="logo">Doc<span>Convert</span></a>
+        <div class="container header-content">
+            <a href="/" class="logo"><span class="logo-icon">+</span> Doc<span>Convert</span></a>
 
-            <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Mở menu" aria-controls="main-menu"
-                aria-expanded="false">
-                <span></span>
-                <span></span>
-                <span></span>
-
-            </button>
-
-            <nav class="menu" id="main-menu">
-                <a href="/" class="active">Trang Chủ</a>
-                <a href="#cong-cu">Công Cụ</a>
-                <a href="#huong-dan">Hướng Dẫn</a>
-                <a href="#cau-hoi">Câu Hỏi Thường Gặp</a>
-                <a class="nav-cta" href="#chuyen-doi">Bắt đầu ngay
-                    <span aria-hidden="true">↗</span></a>
+            <nav class="menu">
+                <a href="#cong-cu">Trình chuyển đổi PDF</a>
+                <a href="#huong-dan">Hướng dẫn</a>
+                <a href="#cau-hoi">Câu hỏi</a>
+                <a href="#gioi-thieu">Giới thiệu</a>
             </nav>
+            <a href="#tai-tep" class="header-button">Bắt đầu</a>
         </div>
     </header>
 
+    <main>
+        <!-- GIỚI THIỆU VÀ TẢI TỆP -->
+        <section class="container intro" id="tai-tep">
 
+            <div class="intro-content">
+                <div class="intro-text">
+                    <h1 id="pageTitle">Chuyển đổi PDF sang Word</h1>
+                    <h2>Dễ dàng chuyển đổi tài liệu của bạn!</h2>
+                    <ul class="benefits">
+                        <li><span class="check">✓</span> Thao tác trực tiếp trên trình duyệt</li>
+                        <li><span class="check">✓</span> Không cần cài thêm phần mềm</li>
+                        <li><span class="check">✓</span> Hỗ trợ PDF, Word và hình ảnh</li>
+                        <li><span class="check">✓</span> Giao diện đơn giản, dễ sử dụng</li>
+                    </ul>
+                </div>
 
+                <div class="upload-box">
+                    <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Chọn hoặc kéo thả tệp">
+                        <h2>Tải lên các tập tin của bạn</h2>
+                        <div class="file-picture" aria-hidden="true">
+                            <span class="picture-pdf">PDF</span>
+                            <span class="picture-arrow">⇄</span>
+                            <span class="picture-word">DOC</span>
+                        </div>
+                        <p>Thả tập tin vào đây</p>
+                        <div class="or-text"><span>HOẶC</span></div>
+                        <button type="button" id="chooseFile">Chọn tệp từ máy</button>
+                        <input type="file" id="fileInput" accept=".pdf" hidden>
+                        <small>Chọn 1 tệp, dung lượng tối đa 20 MB</small>
+                        <p id="fileStatus" class="file-status" aria-live="polite"></p>
+                    </div>
+                    <p class="demo-note">Giao diện thử nghiệm – chưa chuyển đổi tài liệu thật.</p>
+                </div>
+            </div>
+        </section>
 
+        <!-- DANH SÁCH CÔNG CỤ -->
+        <section class="tools-section" id="cong-cu">
+            <div class="container">
+                <h2 class="section-title">Các công cụ chuyển đổi tài liệu</h2>
+                <p class="section-description">Chọn một công cụ phù hợp với tệp bạn muốn chuyển đổi.</p>
+                <div class="tool-grid">
+                    <button type="button" class="tool-card active" data-title="Chuyển đổi PDF sang Word"
+                        data-label="PDF sang Word" data-accept=".pdf">
+                        <span class="tool-icon blue">W</span>
+                        <span>Chuyển đổi PDF sang Word</span>
+                    </button>
+                    <button type="button" class="tool-card" data-title="Chuyển đổi Word sang PDF"
+                        data-label="Word sang PDF" data-accept=".doc,.docx">
+                        <span class="tool-icon red">PDF</span>
+                        <span>Chuyển đổi Word sang PDF</span>
+                    </button>
+                    <button type="button" class="tool-card" data-title="Chuyển đổi PDF sang JPG"
+                        data-label="PDF sang JPG" data-accept=".pdf">
+                        <span class="tool-icon pink">JPG</span>
+                        <span>Chuyển đổi PDF sang JPG</span>
+                    </button>
+                    <button type="button" class="tool-card" data-title="Chuyển đổi JPG sang PDF"
+                        data-label="JPG sang PDF" data-accept=".jpg,.jpeg,.png">
+                        <span class="tool-icon orange">PDF</span>
+                        <span>Chuyển đổi JPG sang PDF</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- HƯỚNG DẪN -->
+        <section class="container guide-section" id="huong-dan">
+            <div class="guide-picture" aria-hidden="true">
+                <span class="guide-file">PDF</span>
+                <span class="guide-arrow">⇄</span>
+                <span class="guide-file second">DOC</span>
+            </div>
+            <div class="guide-text">
+                <h2>Cách thức hoạt động?</h2>
+                <p>Chỉ cần thực hiện ba bước đơn giản:</p>
+                <ol>
+                    <li>Chọn công cụ chuyển đổi phù hợp.</li>
+                    <li>Chọn hoặc kéo thả tệp tài liệu từ máy tính.</li>
+                    <li>Nhận tệp kết quả sau khi chức năng backend hoàn thành.</li>
+                </ol>
+            </div>
+        </section>
+
+        <!-- LỜI KÊU GỌI -->
+        <section class="container call-to-action">
+            <h2>Chuyển đổi tập tin chỉ trong vài bước</h2>
+            <p>DocConvert hướng tới việc giúp mọi người làm việc với tài liệu dễ dàng hơn.</p>
+            <a href="#tai-tep" class="start-button">Bắt đầu!</a>
+        </section>
+
+        <!-- CÂU HỎI THƯỜNG GẶP -->
+        <section class="container faq-section" id="cau-hoi">
+            <h2 class="section-title">Bạn có câu hỏi?</h2>
+            <p class="section-description">Một số thông tin về hệ thống DocConvert.</p>
+
+            <details>
+                <summary>DocConvert là gì?</summary>
+                <p>DocConvert là website hỗ trợ chuyển đổi các định dạng tài liệu, được xây dựng cho đồ án thực tập
+                    chuyên ngành.</p>
+            </details>
+            <details>
+                <summary>Tôi có cần đăng nhập không?</summary>
+                <p>Không. Giao diện hiện tại không yêu cầu tài khoản.</p>
+            </details>
+            <details>
+                <summary>DocConvert hỗ trợ định dạng nào?</summary>
+                <p>Giao diện có PDF sang Word, Word sang PDF, PDF sang JPG và JPG/PNG sang PDF.</p>
+            </details>
+            <details>
+                <summary>Vì sao chưa tải được tệp chuyển đổi?</summary>
+                <p>Phần backend xử lý tệp chưa được xây dựng. Hiện tại bạn có thể thử chọn tệp và các công cụ trên giao
+                    diện.</p>
+            </details>
+        </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer id="gioi-thieu">
+        <div class="footer-main">
+            <div class="container footer-grid">
+                <div>
+                    <h3>DocConvert</h3>
+                    <p>Website chuyển đổi định dạng tài liệu.</p>
+                    <p>Đồ án thực tập chuyên ngành.</p>
+                </div>
+                <div>
+                    <h3>Công cụ</h3>
+                    <a href="#cong-cu">PDF sang Word</a>
+                    <a href="#cong-cu">Word sang PDF</a>
+                    <a href="#cong-cu">PDF sang JPG</a>
+                    <a href="#cong-cu">JPG sang PDF</a>
+                </div>
+                <div>
+                    <h3>Thông tin</h3>
+                    <a href="#huong-dan">Hướng dẫn sử dụng</a>
+                    <a href="#cau-hoi">Câu hỏi thường gặp</a>
+                    <a href="#tai-tep">Về đầu trang</a>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">© 2026 DocConvert. Đồ án thực tập chuyên ngành.</div>
+    </footer>
 </body>
 
 </html>

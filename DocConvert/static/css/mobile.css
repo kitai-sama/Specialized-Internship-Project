@@ -1,0 +1,100 @@
+
+
+/*===================================================
+================= MOBILE RESPONSIVE =================
+=====================================================*/
+
+.menu-toggle {
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+
+    width: 30px;
+    height: 24px;
+
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+/* Tạo 3 gạch */
+.menu-toggle span {
+    display: block;
+    width: 100%;
+    height: 3px;
+    background-color: #111827;
+    border-radius: 3px;
+    transition: 0.3s;
+}
+
+@media (max-width: 900px) {
+    .header-content {
+        flex-wrap: wrap;
+        justify-content: center;
+        padding: 18px 0;
+    }
+
+    .intro-content,
+    .guide-section {
+        grid-template-columns: 1fr;
+    }
+
+    .intro-text {
+        padding-top: 10px;
+    }
+
+    .tool-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    .menu {
+        gap: 15px;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .intro-text h1 {
+        font-size: 32px;
+    }
+
+    .intro-text h2,
+    .dropzone h2 {
+        font-size: 21px;
+    }
+
+    .benefits li {
+        font-size: 16px;
+    }
+
+    .upload-box {
+        padding: 12px;
+    }
+
+    .dropzone {
+        min-height: 425px;
+        padding: 20px 10px;
+        border-radius: 20px;
+    }
+
+    .tool-grid,
+    .footer-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .tool-card {
+        min-height: 160px;
+    }
+
+    .section-title,
+    .guide-text h2,
+    .call-to-action h2 {
+        font-size: 28px;
+    }
+
+    .guide-file {
+        width: 105px;
+        height: 135px;
+    }
+}

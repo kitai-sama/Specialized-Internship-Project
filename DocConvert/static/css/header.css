@@ -1,0 +1,115 @@
+/* HEADER */
+.header {
+    background-color: white;
+    border-bottom: 1px solid #eeeeee;
+}
+
+.header-content {
+    min-height: 85px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 25px;
+}
+
+.logo {
+    font-size: 25px;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.logo span:last-child {
+    color: #f4433e;
+}
+
+.logo-icon {
+    display: inline-block;
+    background-color: #f4433e;
+    color: white;
+    width: 35px;
+    height: 35px;
+    line-height: 35px;
+    text-align: center;
+    border-radius: 8px;
+    font-size: 29px;
+    margin-right: 5px;
+}
+
+.menu {
+    display: flex;
+    gap: 28px;
+    font-weight: bold;
+}
+
+.menu a:hover {
+    color: #f4433e;
+}
+
+.header-button {
+    background-color: #f5f5f5;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.header-button:hover {
+    background-color: #eeeeee;
+}
+
+/* GIỚI THIỆU */
+.breadcrumb {
+    color: #888;
+    padding-top: 25px;
+    font-size: 14px;
+}
+
+.breadcrumb span {
+    color: #f4433e;
+}
+
+.intro-content {
+    display: grid;
+    grid-template-columns: 0.9fr 1.25fr;
+    gap: 45px;
+    padding: 20px 0 90px;
+}
+
+.intro-text {
+    padding-top: 45px;
+}
+
+.intro-text h1 {
+    font-size: 43px;
+    line-height: 1.2;
+    margin-bottom: 25px;
+}
+
+.intro-text h2 {
+    font-size: 25px;
+    line-height: 1.4;
+    margin-bottom: 30px;
+}
+
+.benefits {
+    list-style: none;
+}
+
+.benefits li {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 21px;
+    font-size: 18px;
+}
+
+.check {
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    color: white;
+    background-color: #2e7be6;
+}

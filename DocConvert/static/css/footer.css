@@ -1,0 +1,61 @@
+
+/* FOOTER */
+.footer-main {
+    background-color: #fff6ef;
+    padding: 60px 0;
+}
+
+.footer-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 50px;
+}
+
+.footer-grid h3 {
+    color: #d92822;
+    margin-bottom: 20px;
+}
+
+.footer-grid p,
+.footer-grid a {
+    display: block;
+    margin-bottom: 15px;
+    line-height: 1.5;
+}
+
+.footer-grid a:hover {
+    text-decoration: underline;
+}
+
+.footer-bottom {
+    background-color: #fafafa;
+    text-align: center;
+    padding: 25px;
+    font-size: 13px;
+    color: #666;
+}
+
+/* CÂU HỎI THƯỜNG GẶP */
+.faq-section {
+    max-width: 950px;
+    padding-bottom: 110px;
+}
+
+.faq-section details {
+    border: 1px solid #d8d8d8;
+    border-radius: 14px;
+    margin-bottom: 15px;
+    padding: 20px 25px;
+}
+
+.faq-section summary {
+    font-size: 19px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.faq-section details p {
+    color: #555;
+    line-height: 1.7;
+    padding-top: 15px;
+}
