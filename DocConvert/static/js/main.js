@@ -1,4 +1,4 @@
-// DocConvert - giữ nguyên menu ba gạch; bổ sung gọi backend PDF -> Word.
+// DocConvert - chuyển PDF -> Word, Word -> PDF; giữ nguyên menu ba gạch.
 const fileInput = document.getElementById("fileInput");
 const chooseButton = document.getElementById("chooseFile");
 const dropzone = document.getElementById("dropzone");
@@ -40,15 +40,20 @@ window.addEventListener("resize", function () {
 });
 
 function updateConvertButton() {
-    const supported = selectedMode === "pdf-to-word";
+    const supported = selectedMode === "pdf-to-word" || selectedMode === "word-to-pdf";
     convertButton.disabled = !selectedFile || !supported || isConverting;
-    convertButton.textContent = isConverting ? "Đang chuyển đổi..." : "Chuyển đổi sang Word";
+    const targetName = selectedMode === "word-to-pdf" ? "PDF" : "Word";
+    convertButton.textContent = isConverting ? "Đang chuyển đổi..." : "Chuyển đổi sang " + targetName;
     chooseButton.disabled = isConverting;
     fileInput.disabled = isConverting;
     toolCards.forEach(function (card) { card.disabled = isConverting; });
-    convertHelp.textContent = supported
-        ? "PDF có văn bản, tối đa 20 MB và 100 trang. Chưa hỗ trợ PDF scan."
-        : "Công cụ này sẽ được xây dựng ở giai đoạn tiếp theo.";
+    if (selectedMode === "pdf-to-word") {
+        convertHelp.textContent = "PDF có văn bản, tối đa 20 MB và 100 trang. Chưa hỗ trợ PDF scan.";
+    } else if (selectedMode === "word-to-pdf") {
+        convertHelp.textContent = "Chọn file Word .docx, tối đa 20 MB. Máy chủ cần cài LibreOffice.";
+    } else {
+        convertHelp.textContent = "Công cụ này sẽ được xây dựng ở giai đoạn tiếp theo.";
+    }
 }
 
 // Nhận tệp từ hộp thoại hoặc kéo thả; kiểm tra trước khi gửi lên server.
@@ -69,11 +74,12 @@ function checkFile(file) {
         fileStatus.textContent = "Tệp đang trống.";
     } else if (file.size > 20 * 1024 * 1024) {
         fileStatus.textContent = "Tệp vượt quá 20 MB.";
-    } else if (selectedMode !== "pdf-to-word") {
-        fileStatus.textContent = "Công cụ này chưa được hỗ trợ. Hãy chọn PDF sang Word.";
+    } else if (selectedMode !== "pdf-to-word" && selectedMode !== "word-to-pdf") {
+        fileStatus.textContent = "Công cụ này chưa được hỗ trợ.";
     } else {
         selectedFile = file;
-        fileStatus.textContent = "Đã chọn: " + file.name + ". Nhấn Chuyển đổi sang Word.";
+        const targetName = selectedMode === "word-to-pdf" ? "PDF" : "Word";
+        fileStatus.textContent = "Đã chọn: " + file.name + ". Nhấn Chuyển đổi sang " + targetName + ".";
     }
     updateConvertButton();
 }
@@ -133,16 +139,17 @@ toolCards.forEach(function (card) {
         fileInput.value = "";
         fileInput.accept = card.dataset.accept;
         document.getElementById("pageTitle").textContent = card.dataset.title;
-        fileStatus.textContent = selectedMode === "pdf-to-word"
+        fileStatus.textContent = (selectedMode === "pdf-to-word" || selectedMode === "word-to-pdf")
             ? "" : "Công cụ này đang được phát triển.";
         updateConvertButton();
         document.getElementById("tai-tep").scrollIntoView({ behavior: "smooth" });
     });
 });
 
-// Gửi tệp PDF lên Flask -> nhận DOCX -> tạo đường dẫn tải xuống.
+// Gửi PDF / DOCX lên Flask, tải về DOCX / PDF tương ứng.
 convertButton.addEventListener("click", async function () {
-    if (isConverting || !selectedFile || selectedMode !== "pdf-to-word") return;
+    if (isConverting || !selectedFile ||
+        (selectedMode !== "pdf-to-word" && selectedMode !== "word-to-pdf")) return;
 
     const file = selectedFile;
     isConverting = true;
@@ -164,13 +171,14 @@ convertButton.addEventListener("click", async function () {
         const url = URL.createObjectURL(resultBlob);
         const link = document.createElement("a");
         link.href = url;
-        link.download = file.name.replace(/\.[^.]+$/, "") + ".docx";
+        const outputSuffix = selectedMode === "word-to-pdf" ? ".pdf" : ".docx";
+        link.download = file.name.replace(/\.[^.]+$/, "") + outputSuffix;
         document.body.appendChild(link);
         link.click();
         link.remove();
         // Giải phóng bộ nhớ sau khi trình duyệt bắt đầu tải.
         window.setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
-        fileStatus.textContent = "Thành công! File Word đã được tải về.";
+        fileStatus.textContent = "Thành công! File " + (selectedMode === "word-to-pdf" ? "PDF" : "Word") + " đã được tải về.";
     } catch (error) {
         fileStatus.textContent = "Lỗi: " + error.message;
     } finally {
@@ -178,5 +186,47 @@ convertButton.addEventListener("click", async function () {
         updateConvertButton();
     }
 });
+
+/* Thay đổi hình minh họa theo công cụ được chọn */
+
+function capNhatHinhMinhHoa(loai) {
+    const hinhTrai = document.querySelector(".picture-pdf");
+    const hinhPhai = document.querySelector(".picture-word");
+    const muiTen = document.querySelector(".picture-arrow");
+
+    const hinhAnh = {
+        "PDF sang Word": ["PDF", "DOC", "#f4433e", "#2e7be6"],
+        "Word sang PDF": ["DOC", "PDF", "#2e7be6", "#f4433e"],
+        "PDF sang JPG": ["PDF", "JPG", "#f4433e", "#c62caf"],
+        "JPG sang PDF": ["JPG", "PDF", "#c62caf", "#f4433e"]
+    };
+
+    const hinh = hinhAnh[loai];
+
+    if (!hinh || !hinhTrai || !hinhPhai) return;
+
+    hinhTrai.textContent = hinh[0];
+    hinhPhai.textContent = hinh[1];
+
+    hinhTrai.style.color = hinh[2];
+    hinhPhai.style.color = hinh[3];
+
+    if (muiTen) muiTen.textContent = "→";
+}
+
+// Khi chọn công cụ khác, hình minh họa cũng thay đổi
+document.querySelectorAll(".tool-card").forEach(function(card) {
+    card.addEventListener("click", function() {
+        capNhatHinhMinhHoa(card.dataset.label);
+    });
+});
+
+// Hiển thị hình đúng với công cụ đang được chọn
+const congCuHienTai = document.querySelector(".tool-card.active");
+
+if (congCuHienTai) {
+    capNhatHinhMinhHoa(congCuHienTai.dataset.label);
+}
+
 
 updateConvertButton();
