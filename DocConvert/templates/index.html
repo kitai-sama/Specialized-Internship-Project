@@ -7,10 +7,10 @@
     <meta name="description" content="DocConvert - giao diện chuyển đổi tài liệu PDF, Word và hình ảnh.">
     <meta name="theme-color" content="#5CE65C">
     <title>Trang web chuyển đổi định dạng trực tuyến không cần đăng nhập DocConvert!!!</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/header.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/footer.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/mobile.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
     <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
     <script src="https://kit.fontawesome.com/69ca47d384.js" crossorigin="anonymous"></script>
 </head>
@@ -21,11 +21,17 @@
         <div class="container header-content">
             <a href="/" class="logo"><span class="logo-icon">+</span> Doc<span>Convert</span></a>
 
-            <nav class="menu">
+            <button type="button" class="menu-toggle" id="menuToggle" aria-label="Mở menu" aria-controls="mobileMenu"
+                aria-expanded="false">
+                <span></span><span></span><span></span>
+            </button>
+
+            <nav class="menu" id="mobileMenu" aria-label="Điều hướng chính">
                 <a href="#cong-cu">Trình chuyển đổi PDF</a>
                 <a href="#huong-dan">Hướng dẫn</a>
                 <a href="#cau-hoi">Câu hỏi</a>
                 <a href="#gioi-thieu">Giới thiệu</a>
+                <a href="#tai-tep" class="mobile-start">Bắt đầu</a>
             </nav>
             <a href="#tai-tep" class="header-button">Bắt đầu</a>
         </div>

@@ -1,42 +1,106 @@
 
 
-/*===================================================
-================= MOBILE RESPONSIVE =================
-=====================================================*/
+/* CSS cho tablet và điện thoại - luôn tải sau các file CSS khác. */
 
-.menu-toggle {
+/* Trên desktop, ẩn nút ba gạch và link Bắt đầu nằm trong menu. */
+.menu-toggle,
+.menu .mobile-start {
     display: none;
-    flex-direction: column;
-    justify-content: space-between;
-
-    width: 30px;
-    height: 24px;
-
-    background: none;
-    border: none;
-    cursor: pointer;
 }
 
-/* Tạo 3 gạch */
-.menu-toggle span {
-    display: block;
-    width: 100%;
-    height: 3px;
-    background-color: #111827;
-    border-radius: 3px;
-    transition: 0.3s;
+@media (max-width: 1100px) {
+    .header-content {
+        flex-wrap: wrap;
+        justify-content: space-between;
+        padding: 15px 0;
+    }
+
+    .menu-toggle {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        width: 44px;
+        height: 44px;
+        border: 1px solid #dddddd;
+        border-radius: 10px;
+        background: #fafafa;
+        cursor: pointer;
+    }
+
+    .menu-toggle span {
+        width: 23px;
+        height: 2.5px;
+        border-radius: 3px;
+        background: #222222;
+        transition: transform 0.2s, opacity 0.2s;
+    }
+
+    .menu-toggle:focus-visible {
+        outline: 3px solid #2e7be6;
+        outline-offset: 2px;
+    }
+
+    .menu-toggle[aria-expanded="true"] span:first-child {
+        transform: translateY(7.5px) rotate(45deg);
+    }
+
+    .menu-toggle[aria-expanded="true"] span:nth-child(2) {
+        opacity: 0;
+    }
+
+    .menu-toggle[aria-expanded="true"] span:last-child {
+        transform: translateY(-7.5px) rotate(-45deg);
+    }
+
+    .header-content .menu {
+        display: none;
+        order: 3;
+        flex-basis: 100%;
+        width: 100%;
+        flex-direction: column;
+        gap: 0;
+        border: 1px solid #eeeeee;
+        border-radius: 12px;
+        background: white;
+        overflow: hidden;
+    }
+
+    .header-content .menu.is-open {
+        display: flex;
+    }
+
+    .header-content .menu a {
+        display: block;
+        padding: 13px 18px;
+        border-bottom: 1px solid #eeeeee;
+    }
+
+    .header-content .menu a:last-child {
+        border-bottom: none;
+    }
+
+    .header-button {
+        display: none;
+    }
+
+    .header-content .menu .mobile-start {
+        display: block;
+        color: #f4433e;
+        font-weight: bold;
+    }
 }
 
 @media (max-width: 900px) {
     .header-content {
-        flex-wrap: wrap;
-        justify-content: center;
-        padding: 18px 0;
+        padding: 15px 0;
     }
 
     .intro-content,
     .guide-section {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 30px;
     }
 
     .intro-text {
@@ -44,15 +108,21 @@
     }
 
     .tool-grid {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
 @media (max-width: 600px) {
-    .menu {
-        gap: 15px;
-        flex-wrap: wrap;
-        justify-content: center;
+    .container {
+        width: 92%;
+    }
+
+    .header-content {
+        gap: 14px;
+    }
+
+    .intro-content {
+        padding-bottom: 45px;
     }
 
     .intro-text h1 {
@@ -80,7 +150,7 @@
 
     .tool-grid,
     .footer-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .tool-card {
@@ -96,5 +166,17 @@
     .guide-file {
         width: 105px;
         height: 135px;
+    }
+
+    .tools-section {
+        padding: 45px 0 60px;
+    }
+
+    .call-to-action {
+        padding: 50px 0 70px;
+    }
+
+    .faq-section {
+        padding-bottom: 70px;
     }
 }

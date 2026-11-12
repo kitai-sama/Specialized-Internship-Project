@@ -6,6 +6,34 @@ const dropzone = document.getElementById("dropzone");
 const fileStatus = document.getElementById("fileStatus");
 const toolCards = document.querySelectorAll(".tool-card");
 
+// Menu ba gạch dành cho điện thoại và máy tính bảng.
+const menuToggle = document.getElementById("menuToggle");
+const mobileMenu = document.getElementById("mobileMenu");
+
+function closeMenu() {
+    mobileMenu.classList.remove("is-open");
+    menuToggle.setAttribute("aria-expanded", "false");
+    menuToggle.setAttribute("aria-label", "Mở menu");
+}
+
+menuToggle.addEventListener("click", function () {
+    const isOpen = mobileMenu.classList.toggle("is-open");
+    menuToggle.setAttribute("aria-expanded", String(isOpen));
+    menuToggle.setAttribute("aria-label", isOpen ? "Đóng menu" : "Mở menu");
+});
+
+mobileMenu.querySelectorAll("a").forEach(function (link) {
+    link.addEventListener("click", closeMenu);
+});
+
+document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") closeMenu();
+});
+
+window.addEventListener("resize", function () {
+    if (window.innerWidth > 1100) closeMenu();
+});
+
 // Mở cửa sổ chọn tệp.
 chooseButton.addEventListener("click", function (event) {
     event.stopPropagation();
@@ -76,7 +104,7 @@ toolCards.forEach(function (card) {
         card.classList.add("active");
 
         document.getElementById("pageTitle").textContent = card.dataset.title;
-        document.getElementById("breadcrumbMode").textContent = card.dataset.label;
+        // Đã bỏ breadcrumb trong HTML nên không cần cập nhật breadcrumbMode.
         fileInput.accept = card.dataset.accept;
         fileInput.value = "";
         fileStatus.textContent = "";
