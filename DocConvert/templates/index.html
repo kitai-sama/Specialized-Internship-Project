@@ -21,8 +21,8 @@
         <div class="container header-content">
             <a href="/" class="logo"><span class="logo-icon">+</span> Doc<span>Convert</span></a>
 
-            <button type="button" class="menu-toggle" id="menuToggle" aria-label="Mở menu" aria-controls="mobileMenu"
-                aria-expanded="false">
+            <button type="button" class="menu-toggle" id="menuToggle"
+                aria-label="Mở menu" aria-controls="mobileMenu" aria-expanded="false">
                 <span></span><span></span><span></span>
             </button>
 
@@ -48,7 +48,7 @@
                     <ul class="benefits">
                         <li><span class="check">✓</span> Thao tác trực tiếp trên trình duyệt</li>
                         <li><span class="check">✓</span> Không cần cài thêm phần mềm</li>
-                        <li><span class="check">✓</span> Hỗ trợ PDF, Word và hình ảnh</li>
+                        <li><span class="check">✓</span> Đang phát triển công cụ PDF, Word và hình ảnh</li>
                         <li><span class="check">✓</span> Giao diện đơn giản, dễ sử dụng</li>
                     </ul>
                 </div>
@@ -68,7 +68,8 @@
                         <small>Chọn 1 tệp, dung lượng tối đa 20 MB</small>
                         <p id="fileStatus" class="file-status" aria-live="polite"></p>
                     </div>
-                    <p class="demo-note">Giao diện thử nghiệm – chưa chuyển đổi tài liệu thật.</p>
+                    <button type="button" id="convertButton" class="convert-button" disabled>Chuyển đổi sang Word</button>
+                    <p id="convertHelp" class="convert-help">PDF có văn bản, tối đa 20 MB và 100 trang. Chưa hỗ trợ PDF scan.</p>
                 </div>
             </div>
         </section>
@@ -80,22 +81,22 @@
                 <p class="section-description">Chọn một công cụ phù hợp với tệp bạn muốn chuyển đổi.</p>
                 <div class="tool-grid">
                     <button type="button" class="tool-card active" data-title="Chuyển đổi PDF sang Word"
-                        data-label="PDF sang Word" data-accept=".pdf">
+                        data-label="PDF sang Word" data-mode="pdf-to-word" data-accept=".pdf">
                         <span class="tool-icon blue">W</span>
                         <span>Chuyển đổi PDF sang Word</span>
                     </button>
                     <button type="button" class="tool-card" data-title="Chuyển đổi Word sang PDF"
-                        data-label="Word sang PDF" data-accept=".doc,.docx">
+                        data-label="Word sang PDF" data-mode="word-to-pdf" data-accept=".doc,.docx">
                         <span class="tool-icon red">PDF</span>
                         <span>Chuyển đổi Word sang PDF</span>
                     </button>
                     <button type="button" class="tool-card" data-title="Chuyển đổi PDF sang JPG"
-                        data-label="PDF sang JPG" data-accept=".pdf">
+                        data-label="PDF sang JPG" data-mode="pdf-to-jpg" data-accept=".pdf">
                         <span class="tool-icon pink">JPG</span>
                         <span>Chuyển đổi PDF sang JPG</span>
                     </button>
                     <button type="button" class="tool-card" data-title="Chuyển đổi JPG sang PDF"
-                        data-label="JPG sang PDF" data-accept=".jpg,.jpeg,.png">
+                        data-label="JPG sang PDF" data-mode="jpg-to-pdf" data-accept=".jpg,.jpeg,.png">
                         <span class="tool-icon orange">PDF</span>
                         <span>Chuyển đổi JPG sang PDF</span>
                     </button>
@@ -116,7 +117,7 @@
                 <ol>
                     <li>Chọn công cụ chuyển đổi phù hợp.</li>
                     <li>Chọn hoặc kéo thả tệp tài liệu từ máy tính.</li>
-                    <li>Nhận tệp kết quả sau khi chức năng backend hoàn thành.</li>
+                    <li>Nhấn Chuyển đổi sang Word và tải tệp DOCX kết quả.</li>
                 </ol>
             </div>
         </section>
@@ -144,12 +145,11 @@
             </details>
             <details>
                 <summary>DocConvert hỗ trợ định dạng nào?</summary>
-                <p>Giao diện có PDF sang Word, Word sang PDF, PDF sang JPG và JPG/PNG sang PDF.</p>
+                <p>Hiện đã có PDF sang Word (PDF văn bản). Word sang PDF, PDF sang JPG và JPG/PNG sang PDF sẽ bổ sung sau.</p>
             </details>
             <details>
-                <summary>Vì sao chưa tải được tệp chuyển đổi?</summary>
-                <p>Phần backend xử lý tệp chưa được xây dựng. Hiện tại bạn có thể thử chọn tệp và các công cụ trên giao
-                    diện.</p>
+                <summary>Vì sao PDF của tôi chưa chuyển đổi được?</summary>
+                <p>PDF hỏng, có mật khẩu, quá 20 MB, quá 100 trang hoặc chỉ chứa ảnh quét (cần OCR) hiện chưa được hỗ trợ.</p>
             </details>
         </section>
     </main>
