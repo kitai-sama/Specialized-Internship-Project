@@ -21,7 +21,7 @@ def home():
     return render_template("index.html")
 
 
-@app.get("/api/health") 
+@app.get("/api/health") #kiểm tra API backend.
 def health():
     """Kiểm tra backend đang chạy."""
     return jsonify({"status": "ok", "feature": "pdf-to-word"})
