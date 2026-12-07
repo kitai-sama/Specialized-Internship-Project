@@ -1,4 +1,4 @@
-"""DocConvert - Flask: PDF -> Word va Word -> PDF.
+"""DocConvert - Flask: PDF -> Word, Word -> PDF, PDF -> JPG va JPG/PNG -> PDF.
 
 Chạy: python App.py
 Luồng: nhan file -> kiem tra -> chuyen doi -> tai ket qua -> xoa file tam.
@@ -10,7 +10,7 @@ from pathlib import Path
 import shutil
 import subprocess
 from tempfile import TemporaryDirectory
-from zipfile import BadZipFile, ZipFile
+from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
 
 import pymupdf
 from flask import Flask, jsonify, render_template, request, send_file
@@ -21,6 +21,9 @@ app = Flask(__name__)
 
 MAX_FILE_SIZE = 20 * 1024 * 1024  # 20 MB
 MAX_PDF_PAGES = 100
+MAX_IMAGE_FILES = 30
+ALLOWED_IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png")
+SUPPORTED_MODES = ("pdf-to-word", "word-to-pdf", "pdf-to-jpg", "jpg-to-pdf")
 # Cộng thêm 1 MB cho thông tin form multipart.
 app.config["MAX_CONTENT_LENGTH"] = MAX_FILE_SIZE + 1024 * 1024
 
@@ -34,12 +37,12 @@ def home():
 @app.get("/api/health")
 def health():
     """Kiểm tra backend đang chạy."""
-    return jsonify({"status": "ok", "features": ["pdf-to-word", "word-to-pdf"]})
+    return jsonify({"status": "ok", "features": list(SUPPORTED_MODES)})
 
 
 @app.errorhandler(413)
 def handle_large_file(error):
-    return jsonify({"error": "Tệp vượt quá giới hạn 20 MB."}), 413
+    return jsonify({"error": "Tệp (hoặc tổng dung lượng các tệp) vượt quá giới hạn 20 MB."}), 413
 
 
 def find_libreoffice():
@@ -125,13 +128,123 @@ def convert_word_to_pdf(docx_data, safe_stem):
         return jsonify({"error": "Lỗi khi chạy LibreOffice. Kiểm tra cài đặt."}), 500
 
 
+def convert_pdf_to_jpg(pdf_data, safe_stem):
+    """Chuyen PDF sang 1 file JPG (1 trang) hoac file ZIP (tu 2 trang tro len)."""
+    if not pdf_data[:1024].lstrip().startswith(b"%PDF-"):
+        return jsonify({"error": "Nội dung tải lên không phải PDF hợp lệ."}), 400
+
+    try:
+        with pymupdf.open(stream=pdf_data, filetype="pdf") as pdf:
+            if pdf.needs_pass:
+                return jsonify({"error": "Chưa hỗ trợ PDF có mật khẩu."}), 422
+            if pdf.page_count == 0:
+                return jsonify({"error": "Tệp PDF không có trang."}), 422
+            if pdf.page_count > MAX_PDF_PAGES:
+                return jsonify({"error": f"PDF vượt quá {MAX_PDF_PAGES} trang."}), 422
+
+            # Trường hợp PDF chỉ có 1 trang: trả về trực tiếp 1 tệp JPG.
+            if pdf.page_count == 1:
+                pixmap = pdf[0].get_pixmap(dpi=150, alpha=False)
+                jpg_bytes = pixmap.tobytes(output="jpeg", jpg_quality=90)
+                return send_file(
+                    BytesIO(jpg_bytes),
+                    mimetype="image/jpeg",
+                    as_attachment=True,
+                    download_name=f"{safe_stem}.jpg",
+                )
+
+            # Trường hợp PDF có từ 2 trang trở lên: đóng gói tất cả thành file ZIP.
+            zip_buffer = BytesIO()
+            with ZipFile(zip_buffer, mode="w", compression=ZIP_DEFLATED) as archive:
+                for index, page in enumerate(pdf, start=1):
+                    pixmap = page.get_pixmap(dpi=150, alpha=False)
+                    jpg_bytes = pixmap.tobytes(output="jpeg", jpg_quality=90)
+                    image_name = f"{safe_stem}_trang_{index:03d}.jpg"
+                    archive.writestr(image_name, jpg_bytes)
+
+            zip_buffer.seek(0)
+            return send_file(
+                zip_buffer,
+                mimetype="application/zip",
+                as_attachment=True,
+                download_name=f"{safe_stem}_jpg.zip",
+            )
+    except Exception:
+        app.logger.exception("Lỗi chuyển đổi PDF sang JPG")
+        return jsonify({"error": "PDF bị hỏng hoặc không thể chuyển sang ảnh JPG."}), 422
+
+
+def convert_images_to_pdf(image_items, safe_stem):
+    """Gop mot hoac nhieu anh JPG/PNG theo thu tu thanh 1 file PDF."""
+    output_pdf = pymupdf.open()
+    try:
+        for index, (filename, img_bytes, suffix) in enumerate(image_items, start=1):
+            filetype = "png" if suffix == ".png" else "jpeg"
+            try:
+                with pymupdf.open(stream=img_bytes, filetype=filetype) as img_doc:
+                    if not img_doc.is_image or img_doc.page_count == 0:
+                        return jsonify({"error": f"Ảnh thứ {index} ({filename}) không hợp lệ."}), 422
+                    rect = img_doc[0].rect
+                    if rect.width <= 0 or rect.height <= 0:
+                        return jsonify({"error": f"Kích thước ảnh ({filename}) không hợp lệ."}), 422
+                    page = output_pdf.new_page(width=rect.width, height=rect.height)
+                    page.insert_image(page.rect, stream=img_bytes)
+            except Exception:
+                return jsonify({
+                    "error": f"Không thể đọc ảnh '{filename}'. Tệp có thể bị hỏng hoặc sai định dạng."
+                }), 422
+
+        pdf_bytes = output_pdf.tobytes(deflate=True)
+    finally:
+        output_pdf.close()
+
+    download_name = f"{safe_stem}.pdf" if len(image_items) == 1 else f"{safe_stem}_gop.pdf"
+    return send_file(
+        BytesIO(pdf_bytes),
+        mimetype="application/pdf",
+        as_attachment=True,
+        download_name=download_name,
+    )
+
+
 @app.post("/api/convert")
 def convert_file():
-    """Nhan PDF/DOCX va tra file da chuyen doi."""
+    """Nhan PDF/DOCX/Anh va tra file da chuyen doi."""
     mode = request.form.get("mode", "")
-    if mode not in ("pdf-to-word", "word-to-pdf"):
+    if mode not in SUPPORTED_MODES:
         return jsonify({"error": "Công cụ này chưa được hỗ trợ."}), 400
 
+    # Nhánh riêng cho JPG/PNG -> PDF (hỗ trợ 1 hoặc nhiều ảnh gộp thành 1 PDF).
+    if mode == "jpg-to-pdf":
+        uploaded_images = request.files.getlist("files") or request.files.getlist("file")
+        uploaded_images = [f for f in uploaded_images if f and f.filename]
+        if not uploaded_images:
+            return jsonify({"error": "Bạn chưa chọn ảnh nào."}), 400
+        if len(uploaded_images) > MAX_IMAGE_FILES:
+            return jsonify({"error": f"Chỉ được gộp tối đa {MAX_IMAGE_FILES} ảnh mỗi lần."}), 400
+
+        image_items = []
+        total_size = 0
+        for img_file in uploaded_images:
+            clean_name = img_file.filename.replace("\\", "/").split("/")[-1]
+            suffix = Path(clean_name).suffix.lower()
+            if suffix not in ALLOWED_IMAGE_SUFFIXES:
+                return jsonify({"error": f"Ảnh '{clean_name}' không đúng định dạng JPG/JPEG/PNG."}), 400
+
+            remaining = MAX_FILE_SIZE - total_size
+            img_data = img_file.read(remaining + 1)
+            if not img_data:
+                return jsonify({"error": f"Ảnh '{clean_name}' đang trống."}), 400
+            total_size += len(img_data)
+            if total_size > MAX_FILE_SIZE:
+                return jsonify({"error": "Tổng dung lượng các ảnh vượt quá giới hạn 20 MB."}), 413
+
+            image_items.append((clean_name, img_data, suffix))
+
+        first_stem = secure_filename(Path(image_items[0][0]).stem) or "hinh_anh"
+        return convert_images_to_pdf(image_items, first_stem)
+
+    # Các chế độ xử lý 1 tệp (pdf-to-word, word-to-pdf, pdf-to-jpg).
     uploaded_file = request.files.get("file")
     if uploaded_file is None or not uploaded_file.filename:
         return jsonify({"error": "Bạn chưa chọn tệp."}), 400
@@ -139,7 +252,7 @@ def convert_file():
     # Loại bỏ đường dẫn nếu tên file do client truyền vào chứa / hoặc \\.
     original_name = uploaded_file.filename.replace("\\", "/").split("/")[-1]
     # Kiểm tra phần mở rộng từ tên gốc để không chặn tên tiếng Việt (vd: "đề.pdf").
-    required_suffix = ".pdf" if mode == "pdf-to-word" else ".docx"
+    required_suffix = ".docx" if mode == "word-to-pdf" else ".pdf"
     if Path(original_name).suffix.lower() != required_suffix:
         return jsonify({"error": f"Chỉ nhận tệp có đuôi {required_suffix}."}), 400
     safe_stem = secure_filename(Path(original_name).stem) or "tai_lieu"
@@ -153,6 +266,9 @@ def convert_file():
 
     if mode == "word-to-pdf":
         return convert_word_to_pdf(file_data, safe_stem)
+
+    if mode == "pdf-to-jpg":
+        return convert_pdf_to_jpg(file_data, safe_stem)
 
     pdf_data = file_data
     if not pdf_data[:1024].lstrip().startswith(b"%PDF-"):

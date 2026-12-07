@@ -21,8 +21,8 @@
         <div class="container header-content">
             <a href="/" class="logo"><span class="logo-icon">+</span> Doc<span>Convert</span></a>
 
-            <button type="button" class="menu-toggle" id="menuToggle"
-                aria-label="Mở menu" aria-controls="mobileMenu" aria-expanded="false">
+            <button type="button" class="menu-toggle" id="menuToggle" aria-label="Mở menu" aria-controls="mobileMenu"
+                aria-expanded="false">
                 <span></span><span></span><span></span>
             </button>
 
@@ -48,7 +48,7 @@
                     <ul class="benefits">
                         <li><span class="check">✓</span> Thao tác trực tiếp trên trình duyệt</li>
                         <li><span class="check">✓</span> Không cần cài thêm phần mềm</li>
-                        <li><span class="check">✓</span> Hỗ trợ PDF sang Word và Word sang PDF</li>
+                        <li><span class="check">✓</span> Hỗ trợ PDF ↔ Word và PDF ↔ JPG/PNG</li>
                         <li><span class="check">✓</span> Giao diện đơn giản, dễ sử dụng</li>
                     </ul>
                 </div>
@@ -65,11 +65,13 @@
                         <div class="or-text"><span>HOẶC</span></div>
                         <button type="button" id="chooseFile">Chọn tệp từ máy</button>
                         <input type="file" id="fileInput" accept=".pdf" hidden>
-                        <small>Chọn 1 tệp, dung lượng tối đa 20 MB</small>
+                        <small id="fileLimitHint">Chọn 1 tệp, dung lượng tối đa 20 MB</small>
                         <p id="fileStatus" class="file-status" aria-live="polite"></p>
                     </div>
-                    <button type="button" id="convertButton" class="convert-button" disabled>Chuyển đổi sang Word</button>
-                    <p id="convertHelp" class="convert-help">PDF có văn bản, tối đa 20 MB và 100 trang. Chưa hỗ trợ PDF scan.</p>
+                    <button type="button" id="convertButton" class="convert-button" disabled>Chuyển đổi sang
+                        Word</button>
+                    <p id="convertHelp" class="convert-help">PDF có văn bản, tối đa 20 MB và 100 trang. Chưa hỗ trợ PDF
+                        scan.</p>
                 </div>
             </div>
         </section>
@@ -117,7 +119,7 @@
                 <ol>
                     <li>Chọn công cụ chuyển đổi phù hợp.</li>
                     <li>Chọn hoặc kéo thả tệp tài liệu từ máy tính.</li>
-                    <li>Nhấn Chuyển đổi và tải file Word hoặc PDF kết quả.</li>
+                    <li>Nhấn Chuyển đổi và tải tệp kết quả về máy.</li>
                 </ol>
             </div>
         </section>
@@ -145,11 +147,13 @@
             </details>
             <details>
                 <summary>DocConvert hỗ trợ định dạng nào?</summary>
-                <p>Hiện hỗ trợ PDF sang Word (PDF có văn bản) và Word .docx sang PDF. Công cụ chuyển đổi hình ảnh sẽ bổ sung sau.</p>
+                <p>Hỗ trợ đầy đủ 4 công cụ: PDF sang Word (PDF có văn bản), Word .docx sang PDF, PDF sang hình ảnh JPG
+                    (1 trang tải ảnh JPG, từ 2 trang trở lên đóng gói ZIP) và gộp ảnh JPG/JPEG/PNG sang PDF.</p>
             </details>
             <details>
                 <summary>Vì sao PDF của tôi chưa chuyển đổi được?</summary>
-                <p>PDF hỏng, có mật khẩu, quá 20 MB, quá 100 trang hoặc chỉ chứa ảnh quét (cần OCR) chưa được hỗ trợ. Word sang PDF chỉ hỗ trợ .docx và yêu cầu LibreOffice trên máy chủ.</p>
+                <p>PDF hỏng, có mật khẩu, quá 20 MB, quá 100 trang hoặc chỉ chứa ảnh quét (cần OCR) chưa được hỗ trợ.
+                    Word sang PDF chỉ hỗ trợ .docx và yêu cầu LibreOffice trên máy chủ.</p>
             </details>
         </section>
     </main>
