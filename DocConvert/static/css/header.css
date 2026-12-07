@@ -113,3 +113,40 @@
     color: white;
     background-color: #2e7be6;
 }
+/* TÀI KHOẢN TRÊN HEADER */
+.auth-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+}
+
+.auth-btn {
+    border: 1px solid #dddddd;
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-weight: bold;
+    background-color: #f5f5f5;
+    color: #222222;
+}
+
+.auth-btn.secondary:hover {
+    background-color: #eeeeee;
+}
+
+.auth-btn.primary {
+    background-color: #f4433e;
+    border-color: #f4433e;
+    color: #ffffff;
+}
+
+.auth-btn.primary:hover {
+    background-color: #dd302b;
+}
+
+.user-greeting {
+    font-size: 14px;
+    font-weight: bold;
+    color: #2e7be6;
+}

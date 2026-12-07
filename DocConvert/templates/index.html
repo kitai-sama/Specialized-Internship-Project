@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="DocConvert - giao diện chuyển đổi tài liệu PDF, Word và hình ảnh.">
     <meta name="theme-color" content="#5CE65C">
-    <title>Trang web chuyển đổi định dạng trực tuyến không cần đăng nhập DocConvert!!!</title>
+    <title>Trang web chuyển đổi định dạng trực tuyến DocConvert</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/header.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/footer.css') }}">
@@ -28,12 +28,16 @@
 
             <nav class="menu" id="mobileMenu" aria-label="Điều hướng chính">
                 <a href="#cong-cu">Trình chuyển đổi PDF</a>
+                <a href="#lich-su" id="navHistoryLink" hidden>Lịch sử</a>
                 <a href="#huong-dan">Hướng dẫn</a>
                 <a href="#cau-hoi">Câu hỏi</a>
                 <a href="#gioi-thieu">Giới thiệu</a>
                 <a href="#tai-tep" class="mobile-start">Bắt đầu</a>
+                <div class="auth-actions" id="authActions">
+                    <button type="button" class="auth-btn secondary" id="openLoginBtn">Đăng nhập</button>
+                    <button type="button" class="auth-btn primary" id="openRegisterBtn">Đăng ký</button>
+                </div>
             </nav>
-            <a href="#tai-tep" class="header-button">Bắt đầu</a>
         </div>
     </header>
 
@@ -47,9 +51,9 @@
                     <h2>Dễ dàng chuyển đổi tài liệu của bạn!</h2>
                     <ul class="benefits">
                         <li><span class="check">✓</span> Thao tác trực tiếp trên trình duyệt</li>
-                        <li><span class="check">✓</span> Không cần cài thêm phần mềm</li>
+                        <li><span class="check">✓</span> Không bắt buộc đăng nhập để dùng ngay</li>
                         <li><span class="check">✓</span> Hỗ trợ PDF ↔ Word và PDF ↔ JPG/PNG</li>
-                        <li><span class="check">✓</span> Giao diện đơn giản, dễ sử dụng</li>
+                        <li><span class="check">✓</span> Đăng nhập để lưu lịch sử chuyển đổi</li>
                     </ul>
                 </div>
 
@@ -72,6 +76,36 @@
                         Word</button>
                     <p id="convertHelp" class="convert-help">PDF có văn bản, tối đa 20 MB và 100 trang. Chưa hỗ trợ PDF
                         scan.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- LỊCH SỬ CHUYỂN ĐỔI (CHỈ HIỆN KHI ĐÃ ĐĂNG NHẬP) -->
+        <section class="container history-section" id="lich-su" hidden>
+            <div class="history-card">
+                <div class="history-header">
+                    <div>
+                        <h2>Lịch sử chuyển đổi của bạn</h2>
+                        <p>Lưu tự động 20 lượt chuyển đổi gần nhất trên tài khoản này.</p>
+                    </div>
+                    <button type="button" class="history-clear-btn" id="clearHistoryBtn">Xóa lịch sử</button>
+                </div>
+
+                <p class="history-empty" id="historyEmpty">Bạn chưa có lượt chuyển đổi nào được lưu.</p>
+
+                <div class="history-table-wrap" id="historyTableWrap" hidden>
+                    <table class="history-table">
+                        <thead>
+                            <tr>
+                                <th>Công cụ</th>
+                                <th>Tệp gốc</th>
+                                <th>Tệp kết quả</th>
+                                <th>Dung lượng</th>
+                                <th>Thời gian</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody"></tbody>
+                    </table>
                 </div>
             </div>
         </section>
@@ -143,7 +177,8 @@
             </details>
             <details>
                 <summary>Tôi có cần đăng nhập không?</summary>
-                <p>Không. Giao diện hiện tại không yêu cầu tài khoản.</p>
+                <p>Không bắt buộc. Bạn có thể chuyển đổi tài liệu ngay; nếu đăng nhập tài khoản, hệ thống sẽ lưu lại
+                    lịch sử các tệp bạn đã chuyển đổi.</p>
             </details>
             <details>
                 <summary>DocConvert hỗ trợ định dạng nào?</summary>
@@ -157,6 +192,44 @@
             </details>
         </section>
     </main>
+
+    <!-- MODAL ĐĂNG NHẬP / ĐĂNG KÝ -->
+    <div class="auth-modal" id="authModal" hidden>
+        <div class="auth-modal-backdrop" id="authModalBackdrop"></div>
+        <div class="auth-modal-card" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+            <button type="button" class="auth-modal-close" id="closeAuthModal" aria-label="Đóng">×</button>
+            <div class="auth-tabs">
+                <button type="button" class="auth-tab active" id="tabLogin">Đăng nhập</button>
+                <button type="button" class="auth-tab" id="tabRegister">Đăng ký</button>
+            </div>
+            <h3 id="authModalTitle">Đăng nhập tài khoản</h3>
+
+            <form id="loginForm" class="auth-form">
+                <label for="loginEmail">Email</label>
+                <input type="email" id="loginEmail" required placeholder="nhapemail@example.com">
+
+                <label for="loginPassword">Mật khẩu</label>
+                <input type="password" id="loginPassword" required placeholder="Nhập mật khẩu">
+
+                <p class="auth-error" id="loginError" aria-live="polite"></p>
+                <button type="submit" class="auth-submit">Đăng nhập</button>
+            </form>
+
+            <form id="registerForm" class="auth-form" hidden>
+                <label for="registerName">Họ và tên</label>
+                <input type="text" id="registerName" required minlength="2" maxlength="100" placeholder="Nguyễn Văn A">
+
+                <label for="registerEmail">Email</label>
+                <input type="email" id="registerEmail" required placeholder="nhapemail@example.com">
+
+                <label for="registerPassword">Mật khẩu (tối thiểu 6 ký tự)</label>
+                <input type="password" id="registerPassword" required minlength="6" placeholder="Tạo mật khẩu">
+
+                <p class="auth-error" id="registerError" aria-live="polite"></p>
+                <button type="submit" class="auth-submit">Tạo tài khoản</button>
+            </form>
+        </div>
+    </div>
 
     <!-- FOOTER -->
     <footer id="gioi-thieu">

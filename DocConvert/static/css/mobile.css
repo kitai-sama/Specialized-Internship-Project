@@ -180,3 +180,14 @@
         padding-bottom: 70px;
     }
 }
+@media (max-width: 600px) {
+    .auth-actions {
+        width: 100%;
+        justify-content: flex-end;
+    }
+
+    .auth-btn {
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+}

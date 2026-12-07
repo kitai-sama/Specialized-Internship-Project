@@ -1,4 +1,4 @@
-// DocConvert - chuyển PDF -> Word, Word -> PDF, PDF -> JPG, JPG/PNG -> PDF; giữ nguyên menu ba gạch.
+// DocConvert - chuyển PDF -> Word, Word -> PDF, PDF -> JPG, JPG/PNG -> PDF & Tài khoản/Lịch sử.
 const fileInput = document.getElementById("fileInput");
 const chooseButton = document.getElementById("chooseFile");
 const dropzone = document.getElementById("dropzone");
@@ -50,7 +50,19 @@ function getTargetLabel(mode) {
     return "Word";
 }
 
-function formatSizeMB(bytes) {
+function getModeDisplayName(mode) {
+    const names = {
+        "pdf-to-word": "PDF → Word",
+        "word-to-pdf": "Word → PDF",
+        "pdf-to-jpg": "PDF → JPG",
+        "jpg-to-pdf": "JPG/PNG → PDF"
+    };
+    return names[mode] || mode;
+}
+
+function formatSizeReadable(bytes) {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
     return (bytes / (1024 * 1024)).toFixed(2) + " MB";
 }
 
@@ -114,7 +126,6 @@ function checkFiles(fileList) {
                 updateConvertButton();
                 return;
             }
-            // Bỏ qua nếu người dùng chọn trùng đúng ảnh vừa thêm trước đó.
             const alreadyAdded = nextFiles.some(function (f) {
                 return f.name === file.name && f.size === file.size && f.lastModified === file.lastModified;
             });
@@ -138,7 +149,7 @@ function checkFiles(fileList) {
         const orderedNames = selectedFiles.map(function (f, idx) {
             return (idx + 1) + ". " + f.name;
         }).join(", ");
-        fileStatus.textContent = "Đã chọn " + selectedFiles.length + " ảnh (" + formatSizeMB(totalSize) + "): " + orderedNames + ". Có thể chọn thêm ảnh hoặc nhấn Chuyển đổi sang PDF.";
+        fileStatus.textContent = "Đã chọn " + selectedFiles.length + " ảnh (" + formatSizeReadable(totalSize) + "): " + orderedNames + ". Có thể chọn thêm ảnh hoặc nhấn Chuyển đổi sang PDF.";
         updateConvertButton();
         return;
     }
@@ -278,7 +289,6 @@ convertButton.addEventListener("click", async function () {
         document.body.appendChild(link);
         link.click();
         link.remove();
-        // Giải phóng bộ nhớ sau khi trình duyệt bắt đầu tải.
         window.setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
 
         if (selectedMode === "pdf-to-jpg" && contentType.includes("application/zip")) {
@@ -287,10 +297,14 @@ convertButton.addEventListener("click", async function () {
             fileStatus.textContent = filesToSend.length > 1
                 ? "Thành công! Đã gộp " + filesToSend.length + " ảnh thành file PDF và tải về."
                 : "Thành công! File PDF đã được tải về.";
-            // Làm mới danh sách ảnh sau khi gộp xong để lần chọn sau bắt đầu mới.
             selectedFiles = [];
         } else {
             fileStatus.textContent = "Thành công! File " + getTargetLabel(selectedMode) + " đã được tải về.";
+        }
+
+        // Nếu đang đăng nhập, cập nhật ngay bảng lịch sử chuyển đổi.
+        if (currentUser) {
+            loadConversionHistory();
         }
     } catch (error) {
         fileStatus.textContent = "Lỗi: " + error.message;
@@ -301,7 +315,6 @@ convertButton.addEventListener("click", async function () {
 });
 
 /* Thay đổi hình minh họa theo công cụ được chọn */
-
 function capNhatHinhMinhHoa(loai) {
     const hinhTrai = document.querySelector(".picture-pdf");
     const hinhPhai = document.querySelector(".picture-word");
@@ -315,31 +328,261 @@ function capNhatHinhMinhHoa(loai) {
     };
 
     const hinh = hinhAnh[loai];
-
     if (!hinh || !hinhTrai || !hinhPhai) return;
 
     hinhTrai.textContent = hinh[0];
     hinhPhai.textContent = hinh[1];
-
     hinhTrai.style.color = hinh[2];
     hinhPhai.style.color = hinh[3];
-
     if (muiTen) muiTen.textContent = "→";
 }
 
-// Khi chọn công cụ khác, hình minh họa cũng thay đổi
-document.querySelectorAll(".tool-card").forEach(function(card) {
-    card.addEventListener("click", function() {
+document.querySelectorAll(".tool-card").forEach(function (card) {
+    card.addEventListener("click", function () {
         capNhatHinhMinhHoa(card.dataset.label);
     });
 });
 
-// Hiển thị hình đúng với công cụ đang được chọn
 const congCuHienTai = document.querySelector(".tool-card.active");
-
 if (congCuHienTai) {
     capNhatHinhMinhHoa(congCuHienTai.dataset.label);
 }
 
+/* QUẢN LÝ TÀI KHOẢN & LỊCH SỬ CHUYỂN ĐỔI */
+const authActions = document.getElementById("authActions");
+const authModal = document.getElementById("authModal");
+const authModalBackdrop = document.getElementById("authModalBackdrop");
+const closeAuthModalBtn = document.getElementById("closeAuthModal");
+const tabLogin = document.getElementById("tabLogin");
+const tabRegister = document.getElementById("tabRegister");
+const authModalTitle = document.getElementById("authModalTitle");
+const loginForm = document.getElementById("loginForm");
+const registerForm = document.getElementById("registerForm");
+const loginError = document.getElementById("loginError");
+const registerError = document.getElementById("registerError");
+
+const navHistoryLink = document.getElementById("navHistoryLink");
+const historySection = document.getElementById("lich-su");
+const historyEmpty = document.getElementById("historyEmpty");
+const historyTableWrap = document.getElementById("historyTableWrap");
+const historyTableBody = document.getElementById("historyTableBody");
+const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+
+let currentUser = null;
+
+function switchAuthTab(mode) {
+    const isLogin = mode === "login";
+    tabLogin.classList.toggle("active", isLogin);
+    tabRegister.classList.toggle("active", !isLogin);
+    loginForm.hidden = !isLogin;
+    registerForm.hidden = isLogin;
+    authModalTitle.textContent = isLogin ? "Đăng nhập tài khoản" : "Đăng ký tài khoản mới";
+    loginError.textContent = "";
+    registerError.textContent = "";
+}
+
+function openAuthModal(mode) {
+    switchAuthTab(mode || "login");
+    authModal.hidden = false;
+}
+
+function closeAuthModal() {
+    authModal.hidden = true;
+}
+
+function renderHistoryRows(items) {
+    if (!historyTableBody || !historyEmpty || !historyTableWrap) return;
+    historyTableBody.innerHTML = "";
+    if (!items || items.length === 0) {
+        historyEmpty.hidden = false;
+        historyTableWrap.hidden = true;
+        if (clearHistoryBtn) clearHistoryBtn.hidden = true;
+        return;
+    }
+
+    historyEmpty.hidden = true;
+    historyTableWrap.hidden = false;
+    if (clearHistoryBtn) clearHistoryBtn.hidden = false;
+
+    items.forEach(function (item) {
+        const row = document.createElement("tr");
+
+        const tdMode = document.createElement("td");
+        const badge = document.createElement("span");
+        badge.className = "history-badge";
+        badge.textContent = getModeDisplayName(item.mode);
+        tdMode.appendChild(badge);
+
+        const tdOrig = document.createElement("td");
+        tdOrig.textContent = item.original_filename;
+
+        const tdOut = document.createElement("td");
+        tdOut.textContent = item.output_filename;
+
+        const tdSize = document.createElement("td");
+        tdSize.textContent = formatSizeReadable(item.file_size_bytes);
+
+        const tdTime = document.createElement("td");
+        tdTime.textContent = item.created_at;
+
+        row.appendChild(tdMode);
+        row.appendChild(tdOrig);
+        row.appendChild(tdOut);
+        row.appendChild(tdSize);
+        row.appendChild(tdTime);
+        historyTableBody.appendChild(row);
+    });
+}
+
+async function loadConversionHistory() {
+    if (!historySection) return;
+    if (!currentUser) {
+        historySection.hidden = true;
+        if (navHistoryLink) navHistoryLink.hidden = true;
+        return;
+    }
+
+    historySection.hidden = false;
+    if (navHistoryLink) navHistoryLink.hidden = false;
+
+    try {
+        const res = await fetch("/api/history");
+        if (!res.ok) return;
+        const data = await res.json();
+        renderHistoryRows(data.history || []);
+    } catch (e) {
+        // Bỏ qua lỗi mạng tạm thời
+    }
+}
+
+function renderAuthActions() {
+    if (!authActions) return;
+    if (currentUser) {
+        authActions.innerHTML = "";
+        const greeting = document.createElement("span");
+        greeting.className = "user-greeting";
+        greeting.textContent = "Xin chào, " + currentUser.full_name;
+
+        const logoutBtn = document.createElement("button");
+        logoutBtn.type = "button";
+        logoutBtn.className = "auth-btn secondary";
+        logoutBtn.textContent = "Đăng xuất";
+        logoutBtn.addEventListener("click", async function () {
+            await fetch("/api/logout", { method: "POST" });
+            currentUser = null;
+            renderAuthActions();
+            loadConversionHistory();
+        });
+
+        authActions.appendChild(greeting);
+        authActions.appendChild(logoutBtn);
+    } else {
+        authActions.innerHTML = "";
+        const loginBtn = document.createElement("button");
+        loginBtn.type = "button";
+        loginBtn.className = "auth-btn secondary";
+        loginBtn.textContent = "Đăng nhập";
+        loginBtn.addEventListener("click", function () { openAuthModal("login"); });
+
+        const registerBtn = document.createElement("button");
+        registerBtn.type = "button";
+        registerBtn.className = "auth-btn primary";
+        registerBtn.textContent = "Đăng ký";
+        registerBtn.addEventListener("click", function () { openAuthModal("register"); });
+
+        authActions.appendChild(loginBtn);
+        authActions.appendChild(registerBtn);
+    }
+}
+
+async function fetchCurrentUser() {
+    try {
+        const res = await fetch("/api/me");
+        if (!res.ok) return;
+        const data = await res.json();
+        currentUser = data.authenticated ? data.user : null;
+        renderAuthActions();
+        loadConversionHistory();
+    } catch (e) {
+        // Bỏ qua nếu server chưa sẵn sàng
+    }
+}
+
+if (clearHistoryBtn) {
+    clearHistoryBtn.addEventListener("click", async function () {
+        if (!currentUser) return;
+        const res = await fetch("/api/history", { method: "DELETE" });
+        if (res.ok) {
+            renderHistoryRows([]);
+        }
+    });
+}
+
+if (tabLogin && tabRegister) {
+    tabLogin.addEventListener("click", function () { switchAuthTab("login"); });
+    tabRegister.addEventListener("click", function () { switchAuthTab("register"); });
+}
+if (closeAuthModalBtn) closeAuthModalBtn.addEventListener("click", closeAuthModal);
+if (authModalBackdrop) authModalBackdrop.addEventListener("click", closeAuthModal);
+
+if (loginForm) {
+    loginForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        loginError.textContent = "";
+        const email = document.getElementById("loginEmail").value.trim();
+        const password = document.getElementById("loginPassword").value;
+        try {
+            const res = await fetch("/api/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email: email, password: password })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                loginError.textContent = data.error || "Đăng nhập thất bại.";
+                return;
+            }
+            currentUser = data.user;
+            loginForm.reset();
+            closeAuthModal();
+            renderAuthActions();
+            loadConversionHistory();
+        } catch (err) {
+            loginError.textContent = "Không thể kết nối đến máy chủ.";
+        }
+    });
+}
+
+if (registerForm) {
+    registerForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        registerError.textContent = "";
+        const fullName = document.getElementById("registerName").value.trim();
+        const email = document.getElementById("registerEmail").value.trim();
+        const password = document.getElementById("registerPassword").value;
+        try {
+            const res = await fetch("/api/register", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ full_name: fullName, email: email, password: password })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                registerError.textContent = data.error || "Đăng ký thất bại.";
+                return;
+            }
+            currentUser = data.user;
+            registerForm.reset();
+            closeAuthModal();
+            renderAuthActions();
+            loadConversionHistory();
+        } catch (err) {
+            registerError.textContent = "Không thể kết nối đến máy chủ.";
+        }
+    });
+}
+
+renderAuthActions();
+fetchCurrentUser();
 
 updateConvertButton();
