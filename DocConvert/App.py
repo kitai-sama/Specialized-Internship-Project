@@ -174,24 +174,108 @@ def convert_pdf_to_jpg(pdf_data, safe_stem):
         return jsonify({"error": "PDF bị hỏng hoặc không thể chuyển sang ảnh JPG."}), 422
 
 
+def detect_image_filetype(img_bytes):
+    """Nhan dien dinh dang that cua tep tu cac byte dau tien (magic bytes)."""
+    head = img_bytes[:64].lstrip(b"\xef\xbb\xbf \t\r\n")
+    if head.lower().startswith((b"<!doctype html", b"<html", b"<?xml", b"{")):
+        return "html"
+    if len(img_bytes) >= 12 and img_bytes[4:8] == b"ftyp":
+        brand = img_bytes[8:12]
+        if brand in (b"avif", b"avis", b"heic", b"heix", b"mif1"):
+            return "avif"
+    if img_bytes.startswith(b"\xff\xd8\xff"):
+        return "jpeg"
+    if img_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png"
+    if len(img_bytes) >= 12 and img_bytes[:4] == b"RIFF" and img_bytes[8:12] == b"WEBP":
+        return "webp"
+    if img_bytes[:6] in (b"GIF87a", b"GIF89a"):
+        return "gif"
+    if img_bytes.startswith(b"BM"):
+        return "bmp"
+    return None
+
+
+def prepare_image_for_pdf(img_bytes, suffix):
+    """Chuan hoa du lieu anh (ho tro JPG, PNG, WebP, AVIF, anh thieu byte cuoi)."""
+    detected = detect_image_filetype(img_bytes)
+    if detected == "html":
+        raise ValueError("Tệp này thực chất là trang web HTML bị lưu nhầm thành đuôi ảnh.")
+
+    # Kích hoạt plugin AVIF nếu đã cài pillow-avif-plugin.
+    try:
+        import pillow_avif  # noqa: F401
+    except ImportError:
+        pass
+
+    # Lớp 1: Đọc và chuẩn hóa bằng Pillow.
+    try:
+        from PIL import Image, ImageFile, ImageOps
+
+        ImageFile.LOAD_TRUNCATED_IMAGES = True
+        with Image.open(BytesIO(img_bytes)) as img:
+            img = ImageOps.exif_transpose(img)
+            if getattr(img, "is_animated", False):
+                img.seek(0)
+
+            if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
+                rgba = img.convert("RGBA")
+                background = Image.new("RGB", rgba.size, (255, 255, 255))
+                background.paste(rgba, mask=rgba.getchannel("A"))
+                clean_img = background
+            elif img.mode != "RGB":
+                clean_img = img.convert("RGB")
+            else:
+                clean_img = img
+
+            buffer = BytesIO()
+            clean_img.save(buffer, format="JPEG", quality=92)
+            return buffer.getvalue(), "jpeg"
+    except Exception:
+        pass
+
+    # Lớp 2: Dự phòng bằng OpenCV (cv2).
+    try:
+        import cv2
+        import numpy as np
+
+        arr = np.frombuffer(img_bytes, dtype=np.uint8)
+        mat = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+        if mat is not None:
+            ok, encoded = cv2.imencode(".jpg", mat, [int(cv2.IMWRITE_JPEG_QUALITY), 92])
+            if ok:
+                return encoded.tobytes(), "jpeg"
+    except Exception:
+        pass
+
+    if detected == "avif":
+        raise ValueError("Ảnh đang ở định dạng AVIF. Hãy chạy 'pip install pillow-avif-plugin' hoặc lưu lại ảnh bằng Paint.")
+    if detected in ("jpeg", "png", "webp", "gif", "bmp"):
+        return img_bytes, detected
+
+    header_hex = img_bytes[:8].hex()
+    raise ValueError(f"Không nhận diện được định dạng ảnh (mã đầu tệp: {header_hex}).")
+
+
 def convert_images_to_pdf(image_items, safe_stem):
     """Gop mot hoac nhieu anh JPG/PNG theo thu tu thanh 1 file PDF."""
     output_pdf = pymupdf.open()
     try:
         for index, (filename, img_bytes, suffix) in enumerate(image_items, start=1):
-            filetype = "png" if suffix == ".png" else "jpeg"
             try:
-                with pymupdf.open(stream=img_bytes, filetype=filetype) as img_doc:
+                clean_bytes, filetype = prepare_image_for_pdf(img_bytes, suffix)
+                with pymupdf.open(stream=clean_bytes, filetype=filetype) as img_doc:
                     if not img_doc.is_image or img_doc.page_count == 0:
                         return jsonify({"error": f"Ảnh thứ {index} ({filename}) không hợp lệ."}), 422
-                    rect = img_doc[0].rect
-                    if rect.width <= 0 or rect.height <= 0:
-                        return jsonify({"error": f"Kích thước ảnh ({filename}) không hợp lệ."}), 422
-                    page = output_pdf.new_page(width=rect.width, height=rect.height)
-                    page.insert_image(page.rect, stream=img_bytes)
-            except Exception:
+                    single_pdf_bytes = img_doc.convert_to_pdf()
+                with pymupdf.open(stream=single_pdf_bytes, filetype="pdf") as single_pdf:
+                    output_pdf.insert_pdf(single_pdf)
+            except ValueError as err:
+                return jsonify({"error": f"Ảnh '{filename}': {err}"}), 422
+            except Exception as err:
+                app.logger.warning("Loi doc anh %s: %s", filename, err)
                 return jsonify({
-                    "error": f"Không thể đọc ảnh '{filename}'. Tệp có thể bị hỏng hoặc sai định dạng."
+                    "error": f"Không thể đọc ảnh '{filename}' ({type(err).__name__})."
                 }), 422
 
         pdf_bytes = output_pdf.tobytes(deflate=True)
@@ -205,7 +289,40 @@ def convert_images_to_pdf(image_items, safe_stem):
         as_attachment=True,
         download_name=download_name,
     )
+def convert_images_to_pdf(image_items, safe_stem):
+    """Gop mot hoac nhieu anh JPG/PNG theo thu tu thanh 1 file PDF."""
+    output_pdf = pymupdf.open()
+    try:
+        for index, (filename, img_bytes, suffix) in enumerate(image_items, start=1):
+            try:
+                clean_bytes, filetype = prepare_image_for_pdf(img_bytes, suffix)
+                with pymupdf.open(stream=clean_bytes, filetype=filetype) as img_doc:
+                    if img_doc.page_count == 0:
+                        return jsonify({"error": f"Ảnh thứ {index} ({filename}) không hợp lệ."}), 422
+                    rect = img_doc[0].rect
+                    if rect.width <= 0 or rect.height <= 0:
+                        return jsonify({"error": f"Kích thước ảnh ({filename}) không hợp lệ."}), 422
+                    page = output_pdf.new_page(width=rect.width, height=rect.height)
+                    page.insert_image(page.rect, stream=clean_bytes)
+            except ValueError as err:
+                return jsonify({"error": f"Ảnh '{filename}': {err}"}), 422
+            except Exception as err:
+                app.logger.warning("Loi doc anh %s: %s", filename, err)
+                return jsonify({
+                    "error": f"Không thể đọc ảnh '{filename}' ({type(err).__name__}: {err})."
+                }), 422
 
+        pdf_bytes = output_pdf.tobytes(deflate=True)
+    finally:
+        output_pdf.close()
+
+    download_name = f"{safe_stem}.pdf" if len(image_items) == 1 else f"{safe_stem}_gop.pdf"
+    return send_file(
+        BytesIO(pdf_bytes),
+        mimetype="application/pdf",
+        as_attachment=True,
+        download_name=download_name,
+    )
 
 @app.post("/api/convert")
 def convert_file():
